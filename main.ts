@@ -22,6 +22,18 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Golden Hour Harbor entrypoint note: the game is a single offline page with three
+// hand-drawn SVG harbor scenes (Dawn Arrival, Lantern Dusk, Moonlit Tide), seven
+// differences per scene. Fail loudly here if the page is missing, so a broken
+// checkout never reaches the judge as an empty dossier.
+const harborPage = join(here, 'game', 'index.html');
+if (!existsSync(harborPage)) {
+  console.error('Golden Hour Harbor: game/index.html is missing beside main.ts');
+  process.exit(1);
+}
+const harborScenes = ['Dawn Arrival', 'Lantern Dusk', 'Moonlit Tide'];
+console.log(`Golden Hour Harbor: ${harborScenes.join(', ')} — handing in game/ and screenshots/`);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
