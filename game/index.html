@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golden Hour Harbor — Spot the Difference</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0b0e1a;color:#f2ead9;font-family:Georgia,'Times New Roman',serif;min-height:100vh;
+    background-image:radial-gradient(ellipse at 50% -10%,#2a2140 0%,#0b0e1a 60%)}
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 24px 40px}
+  header{text-align:center;margin-bottom:18px}
+  .kicker{letter-spacing:.55em;font-family:Helvetica,Arial,sans-serif;font-size:11px;color:#e8c58c;text-transform:uppercase}
+  h1{font-style:italic;font-weight:400;font-size:52px;margin:6px 0 2px}
+  h1 b{font-style:normal;letter-spacing:.14em;font-family:Helvetica,Arial,sans-serif;font-size:30px;vertical-align:6px}
+  .sub{color:#b9b2a0;font-style:italic}
+  .hud{display:flex;gap:14px;justify-content:center;align-items:center;margin:20px 0 16px;flex-wrap:wrap;
+    font-family:Helvetica,Arial,sans-serif}
+  .pill{border:1px solid #e8c58c66;border-radius:999px;padding:8px 20px;font-size:14px;letter-spacing:.12em;background:#ffffff08}
+  .pill b{color:#e8c58c;font-size:17px}
+  button{cursor:pointer;border:1px solid #e8c58c;background:transparent;color:#e8c58c;border-radius:999px;
+    padding:9px 22px;font-family:Helvetica,Arial,sans-serif;letter-spacing:.15em;font-size:13px;transition:.2s}
+  button:hover{background:#e8c58c;color:#141824}
+  .stage{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .panel{position:relative;border:1px solid #e8c58c88;border-radius:6px;overflow:hidden;
+    box-shadow:0 24px 60px #000a, inset 0 0 0 6px #0b0e1a}
+  .panel .tag{position:absolute;top:12px;left:14px;z-index:3;font-family:Helvetica,Arial,sans-serif;
+    letter-spacing:.4em;font-size:11px;color:#fff;text-shadow:0 1px 8px #000}
+  .panel svg{display:block;width:100%;height:auto;cursor:crosshair}
+  .ring{position:absolute;border:3px solid #ffd97a;border-radius:50%;transform:translate(-50%,-50%);
+    box-shadow:0 0 0 2px #0008,0 0 18px #ffd97a;pointer-events:none;animation:pop .45s ease}
+  @keyframes pop{0%{scale:.3;opacity:0}60%{scale:1.25}100%{scale:1;opacity:1}}
+  .hintring{border-color:#7ae0ff;box-shadow:0 0 22px #7ae0ff;animation:pulse .6s ease 3}
+  @keyframes pulse{50%{scale:1.5;opacity:.4}}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .msg{text-align:center;min-height:30px;margin-top:18px;font-style:italic;font-size:19px;color:#e8c58c}
+  .dots{display:flex;gap:10px;justify-content:center;margin-top:6px}
+  .dot{width:13px;height:13px;border-radius:50%;border:1px solid #e8c58c}
+  .dot.on{background:#ffd97a;box-shadow:0 0 12px #ffd97a}
+  .overlay{position:fixed;inset:0;background:#0b0e1acc;display:none;place-items:center;z-index:9;backdrop-filter:blur(4px)}
+  .overlay.show{display:grid}
+  .card{text-align:center;border:1px solid #e8c58c;border-radius:10px;padding:48px 64px;background:#12162a}
+  .card h2{font-style:italic;font-weight:400;font-size:42px;margin-bottom:10px}
+  .card p{color:#b9b2a0;margin-bottom:22px;font-family:Helvetica,Arial,sans-serif;letter-spacing:.08em}
+  footer{text-align:center;margin-top:26px;color:#6d675a;font-family:Helvetica,Arial,sans-serif;
+    font-size:12px;letter-spacing:.25em}
+  @media(max-width:820px){.stage{grid-template-columns:1fr}h1{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Aesthetic Cinematic · Puzzle</div>
+    <h1>Golden Hour <b>HARBOR</b></h1>
+    <div class="sub">Two frames of the same evening. Seven details have quietly changed.</div>
+  </header>
+  <div class="hud">
+    <div class="pill">SCENE <b id="sceneNo">1 / 3</b></div>
+    <div class="pill">FOUND <b id="found">0 / 7</b></div>
+    <div class="pill">TIME <b id="time">2:00</b></div>
+    <div class="pill">SCORE <b id="score">0</b></div>
+    <button id="hintBtn">HINT (H)</button>
+    <button id="restartBtn">RESTART (R)</button>
+  </div>
+  <div class="stage">
+    <div class="panel" id="panelA"><div class="tag">FRAME A</div></div>
+    <div class="panel" id="panelB"><div class="tag">FRAME B</div></div>
+  </div>
+  <div class="msg" id="msg">Click a difference in either frame.</div>
+  <div class="dots" id="dots"></div>
+  <footer>WRONG CLICKS COST 5 SECONDS · HINTS COST 50 POINTS</footer>
+</div>
+<div class="overlay" id="overlay"><div class="card">
+  <h2 id="ovTitle">Scene complete</h2><p id="ovText"></p>
+  <button id="ovBtn">NEXT SCENE</button>
+</div></div>
+<script>
+const SCENES=[
+ {name:"Dawn Arrival",sky:["#2b1b4d","#b34a6b","#f2a65a"],sun:"#ffd97a",sea:"#27436b",hill:"#1c2340"},
+ {name:"Lantern Dusk",sky:["#101736","#4a2a6b","#c65d3b"],sun:"#ffb37a",sea:"#1b2c52",hill:"#121830"},
+ {name:"Moonlit Tide",sky:["#060a24","#1d2a5e","#3b4a8a"],sun:"#e8ecff",sea:"#14264a",hill:"#0c1226"}];
+// 7 differences per scene: [x,y,r,label] in 800x560 scene coords
+const DIFFS=[
+ [[648,120,34,"the sun changed size"],[150,96,30,"a bird vanished"],[450,320,40,"the sail changed colour"],
+  [96,223,30,"the lighthouse lamp went dark"],[560,452,34,"a crate disappeared"],[440,248,28,"the flag changed colour"],
+  [712,470,32,"the cat moved"]],
+ [[648,120,34,"the moon shrank"],[210,80,30,"a star went out"],[450,320,40,"the sail changed colour"],
+  [96,223,30,"the lamp lit up"],[520,452,34,"a lantern appeared"],[440,248,28,"the flag changed colour"],
+  [712,470,32,"the cat moved"]],
+ [[648,120,34,"the moon grew"],[150,96,30,"a bird appeared"],[450,320,40,"the sail changed colour"],
+  [96,223,30,"the lamp went dark"],[560,452,34,"a crate appeared"],[440,248,28,"the flag changed colour"],
+  [640,470,32,"the cat moved"]]];
+let scene=0,found=new Set(),score=0,timeLeft=120,timer=null,playing=false;
+const $=id=>document.getElementById(id);
+function sceneSVG(s,alt){
+ const p=SCENES[s],d=i=>alt&&true;
+ const sunR=alt?34:48, birds=alt?2:3, sail=alt?"#7ae0ff":"#f2ead9",
+  lamp=alt?"#3a3f55":"#ffd97a", flag=alt?"#7ae0ff":"#e4572e",
+  crate=alt?0:1, catX=alt?640:712;
+ let stars="";for(let i=0;i<40;i++){const x=(i*197)%800,y=(i*89)%240;
+  if(alt&&i===7)continue;stars+=`<circle cx="${x}" cy="${y}" r="${1+(i%3)*.7}" fill="#fff" opacity="${.35+(i%5)*.13}"/>`}
+ let birdSvg="";for(let i=0;i<birds;i++){const x=120+i*64,y=84+(i%2)*26;
+  birdSvg+=`<path d="M${x} ${y} q10 -9 20 0 q10 -9 20 0" stroke="#141824" stroke-width="3.4" fill="none" stroke-linecap="round"/>`}
+ let refl="";for(let i=0;i<26;i++){const y=412+i*5.6,w=30+((i*53)%90);
+  refl+=`<rect x="${648-w/2+((i*37)%24)-12}" y="${y}" width="${w}" height="2.6" rx="1.3" fill="${p.sun}" opacity="${.5-i*.016}"/>`}
+ return `<svg viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="sky${alt?'b':'a'}" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="${p.sky[0]}"/><stop offset=".55" stop-color="${p.sky[1]}"/>
+  <stop offset="1" stop-color="${p.sky[2]}"/></linearGradient>
+ <radialGradient id="glow${alt?'b':'a'}"><stop offset="0" stop-color="${p.sun}" stop-opacity=".85"/>
+  <stop offset="1" stop-color="${p.sun}" stop-opacity="0"/></radialGradient></defs>
+ <rect width="800" height="560" fill="url(#sky${alt?'b':'a'})"/>${stars}
+ <circle cx="648" cy="120" r="120" fill="url(#glow${alt?'b':'a'})"/>
+ <circle cx="648" cy="120" r="${sunR}" fill="${p.sun}"/>
+ <ellipse cx="240" cy="120" rx="120" ry="20" fill="#ffffff" opacity=".13"/><ellipse cx="520" cy="76" rx="90" ry="15" fill="#ffffff" opacity=".10"/>
+ ${birdSvg}
+ <path d="M0 400 L180 300 L340 386 L520 322 L800 402 L800 560 L0 560Z" fill="${p.hill}"/>
+ <rect y="404" width="800" height="156" fill="${p.sea}"/>${refl}
+ <g><rect x="72" y="238" width="48" height="176" fill="#e8e2d4"/>
+ <path d="M72 278 h48 l-4 34 H76Z" fill="#c63b3b"/><path d="M76 346 h40 l-3 34 H79Z" fill="#c63b3b"/>
+ <rect x="82" y="206" width="28" height="34" fill="#22283f"/><circle cx="96" cy="392" r="0" fill="none"/>
+ <circle cx="96" cy="223" r="10" fill="${lamp}"/><path d="M74 206 L96 182 L118 206Z" fill="#22283f"/>
+ <path d="M106 223 L330 268 L330 318 L106 240Z" fill="#ffd97a" opacity="${alt?.05:.22}"/></g>
+ <g><path d="M356 404 L486 404 L458 438 L384 438Z" fill="#5a3a26"/>
+ <rect x="417" y="238" width="6" height="168" fill="#3a2a1c"/>
+ <path d="M423 246 L423 392 L496 392Z" fill="${sail}"/>
+ <path d="M417 262 L417 392 L352 392Z" fill="#e8c58c"/>
+ <path d="M423 238 l34 10 -34 12Z" fill="${flag}"/></g>
+ <g fill="#241c33"><rect x="0" y="470" width="800" height="90"/></g>
+ <g stroke="#e8c58c" stroke-width="2"><rect x="500" y="424" width="52" height="52" fill="#6b4a2f"/>
+ <path d="M500 424 L552 476 M552 424 L500 476"/></g>
+ ${crate?`<g stroke="#e8c58c" stroke-width="2"><rect x="534" y="424" width="52" height="52" fill="#7d5836"/>
+ <path d="M534 424 L586 476 M586 424 L534 476"/></g>`:""}
+ <g fill="#0d0f1c"><ellipse cx="${catX}" cy="478" rx="26" ry="13"/>
+ <circle cx="${catX+24}" cy="464" r="11"/><path d="M${catX+16} 456 l4 -12 7 9 M${catX+27} 455 l6 -11 6 10Z"/>
+ <path d="M${catX-24} 472 q-26 -4 -24 -30" stroke="#0d0f1c" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+ <g fill="#ffd97a">${[180,250,620].map(x=>`<circle cx="${x}" cy="452" r="5" opacity=".9"/>`).join("")}</g>
+ <path d="M120 250 Q270 310 417 252" stroke="#00000088" stroke-width="2" fill="none"/>
+ <g fill="#ffd97a">${[0,1,2,3,4,5,6].map(i=>{const t=i/6,x=120+297*t,y=250+52*Math.sin(Math.PI*t)-2*t;return `<circle cx="${x}" cy="${y+8}" r="4.5"/><circle cx="${x}" cy="${y+8}" r="10" fill="#ffd97a" opacity=".18"/>`}).join("")}</g>
+ <g fill="#171126">${[60,180,300,620,740].map(x=>`<rect x="${x}" y="470" width="10" height="66"/>`).join("")}</g>
+ <rect width="800" height="560" fill="none" stroke="#00000055" stroke-width="26"/>
+ </svg>`;
+}
+function render(){
+ $("panelA").querySelectorAll("svg,.ring").forEach(e=>e.remove());
+ $("panelB").querySelectorAll("svg,.ring").forEach(e=>e.remove());
+ $("panelA").insertAdjacentHTML("beforeend",sceneSVG(scene,false));
+ $("panelB").insertAdjacentHTML("beforeend",sceneSVG(scene,true));
+ $("sceneNo").textContent=(scene+1)+" / 3 · "+SCENES[scene].name;
+ updateHUD();
+}
+function updateHUD(){
+ $("found").textContent=found.size+" / 7";
+ $("score").textContent=score;
+ $("time").textContent=Math.floor(timeLeft/60)+":"+String(timeLeft%60).padStart(2,"0");
+ $("dots").innerHTML=DIFFS[scene].map((_,i)=>`<div class="dot ${found.has(i)?"on":""}"></div>`).join("");
+}
+function ring(panel,x,y,r,cls=""){
+ const el=document.createElement("div");el.className="ring "+cls;
+ el.style.left=(x/800*100)+"%";el.style.top=(y/560*100)+"%";
+ el.style.width=el.style.height=(r*2/800*100)+"%";el.style.aspectRatio="1";
+ panel.appendChild(el);return el;
+}
+function click(panel,e){
+ if(!playing)return;
+ const rect=panel.getBoundingClientRect();
+ const x=(e.clientX-rect.left)/rect.width*800, y=(e.clientY-rect.top)/rect.height*560;
+ const hit=DIFFS[scene].findIndex(([dx,dy,r],i)=>!found.has(i)&&Math.hypot(x-dx,y-dy)<=r+14);
+ if(hit>=0){
+   found.add(hit);score+=100+timeLeft;
+   const[dx,dy,r,label]=DIFFS[scene][hit];
+   ring($("panelA"),dx,dy,r);ring($("panelB"),dx,dy,r);
+   $("msg").textContent="Found — "+label+". "+(7-found.size)+" to go.";
+   if(found.size===7)sceneDone();
+ }else{
+   timeLeft=Math.max(0,timeLeft-5);score=Math.max(0,score-25);
+   panel.classList.remove("shake");void panel.offsetWidth;panel.classList.add("shake");
+   $("msg").textContent="Not there. The evening keeps its secret… (−5s)";
+ }
+ updateHUD();
+}
+function sceneDone(){
+ playing=false;clearInterval(timer);score+=timeLeft*5;
+ $("ovTitle").textContent=scene===2?"Harbor mastered":"Scene complete";
+ $("ovText").textContent="Score "+score+" · time bonus added";
+ $("ovBtn").textContent=scene===2?"PLAY AGAIN":"NEXT SCENE";
+ $("overlay").classList.add("show");updateHUD();
+}
+function start(s){
+ scene=s;found=new Set();timeLeft=120;playing=true;
+ $("overlay").classList.remove("show");
+ $("msg").textContent="Click a difference in either frame.";
+ render();clearInterval(timer);
+ timer=setInterval(()=>{if(!playing)return;timeLeft--;
+   if(timeLeft<=0){timeLeft=0;playing=false;clearInterval(timer);
+     $("ovTitle").textContent="The light has gone";
+     $("ovText").textContent="You found "+found.size+" of 7. Score "+score;
+     $("ovBtn").textContent="TRY AGAIN";$("overlay").classList.add("show");}
+   updateHUD();},1000);
+}
+$("panelA").addEventListener("click",e=>click($("panelA"),e));
+$("panelB").addEventListener("click",e=>click($("panelB"),e));
+$("hintBtn").onclick=()=>{
+ if(!playing)return;
+ const i=DIFFS[scene].findIndex((_,j)=>!found.has(j));if(i<0)return;
+ score=Math.max(0,score-50);
+ const[dx,dy,r]=DIFFS[scene][i];
+ const a=ring($("panelA"),dx,dy,r,"hintring"),b=ring($("panelB"),dx,dy,r,"hintring");
+ setTimeout(()=>{a.remove();b.remove()},1900);updateHUD();};
+$("restartBtn").onclick=()=>{score=0;start(0)};
+$("ovBtn").onclick=()=>{if(scene===2||found.size<7){if(found.size<7)start(scene);else{score=0;start(0)}}else start(scene+1)};
+document.addEventListener("keydown",e=>{
+ if(e.key==="h"||e.key==="H")$("hintBtn").click();
+ if(e.key==="r"||e.key==="R")$("restartBtn").click();});
+start(0);
+</script>
+</body>
+</html>
